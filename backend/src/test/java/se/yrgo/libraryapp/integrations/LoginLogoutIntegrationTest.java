@@ -1,8 +1,12 @@
 package se.yrgo.libraryapp.integrations;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import io.jooby.Context;
 import io.jooby.Cookie;
 import org.assertj.core.api.*;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -31,7 +35,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.*;
 import static org.mockito.Mockito.mock;
 
 @Tag("integration")
-    @Testcontainers
+@Testcontainers
     public class LoginLogoutIntegrationTest {
 
     private static final Logger log = LoggerFactory.getLogger(LoginLogoutIntegrationTest.class);
@@ -40,7 +44,7 @@ import static org.mockito.Mockito.mock;
     private   RoleDao roleDao;
     private   UserDao userDao;
     private  SessionDao sessionDao;
-private  LoginData loginData;
+    private  LoginData loginData;
     private  Context context;
 
     private LoginController loginController;
@@ -52,6 +56,24 @@ private  LoginData loginData;
                 ("mysql:8.0.29");
         @Test
         public void alwaysOkToLogout() throws IOException {
+        }
+
+        @BeforeAll
+        static void setUpDatabase(){
+            HikariConfig hikariConfig = new HikariConfig();
+            hikariConfig.setJdbcUrl(mySQLContainer.getJdbcUrl());
+            hikariConfig.setUsername(mySQLContainer.getUsername());
+            hikariConfig.setPassword(mySQLContainer.getPassword());
+            hikariConfig.setDriverClassName(mySQLContainer.getDriverClassName());
+
+            ds = new HikariDataSource(hikariConfig);
+
+            Flyway flyway = Flyway.configure()
+                    .dataSource(ds)
+                    .load();
+
+            flyway.migrate();
+
         }
 
     @BeforeEach void setup(){
